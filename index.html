@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Omkar AI | Nexus Studio</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        :root {
+            --bg-primary: #0f0f13;
+            --bg-secondary: #1a1a24;
+            --bg-sidebar: #0c0c10;
+            --surface: #23222e;
+            --border-light: #2c2c3a;
+            --text-main: #ececf4;
+            --text-dim: #a1a1b0;
+            --accent-primary: #10a37f;
+            --accent-glow: #19c37d;
+            --accent-purple: #8b5cf6;
+            --danger: #ef4444;
+            --user-bubble: #2a2b36;
+            --ai-bubble: #1e1f2a;
+        }
+
+        body {
+            background: var(--bg-primary);
+            color: var(--text-main);
+            height: 100vh;
+            display: flex;
+            overflow: hidden;
+        }
+
+        /* ========= SIDEBAR (COLLAPSIBLE) ========= */
+        .sidebar {
+            width: 280px;
+            background: var(--bg-sidebar);
+            border-right: 1px solid var(--border-light);
+            display: flex;
+            flex-direction: column;
+            transition: width 0.25s ease, transform 0.2s ease;
+            overflow-x: hidden;
+            z-index: 30;
+            flex-shrink: 0;
+        }
+
+        .sidebar.collapsed {
+            width: 72px;
+        }
+
+        .sidebar-header {
+            padding: 1.25rem 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border-light);
+        }
+
+        .logo-area {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .logo-circle {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, var(--accent-primary), var(--accent-glow));
+            border-radius: 50%;
+            flex-shrink: 0;
+            box-shadow: 0 0 8px var(--accent-glow);
+        }
+
+        .logo-text {
+            font-weight: 700;
+            font-size: 1.1rem;
+            letter-spacing: -0.3px;
+            background: linear-gradient(to right, #fff, #10a37f);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .collapse-btn {
+            background: none;
+            border: none;
+            color: var(--text-dim);
+            font-size: 1.4rem;
+            cursor: pointer;
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+        }
+
+        .collapse-btn:hover {
+            background: var(--surface);
+            color: white;
+        }
+
+        /* New Chat Btn */
+        .new-chat-btn {
+            margin: 1rem;
+            padding: 0.7rem;
+            background: var(--surface);
+            border: 1px solid var(--border-light);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+            color: var(--text-main);
+            font-weight: 500;
+        }
+
+        .new-chat-btn:hover {
+            background: #2e2d3a;
+            border-color: var(--accent-primary);
+        }
+
+        .sidebar.collapsed .new-chat-btn span:last-child,
+        .sidebar.collapsed .mode-item span,
+        .sidebar.collapsed .logo-text {
+            display: none;
+        }
+
+        .sidebar.collapsed .new-chat-btn {
+            justify-content: center;
+            padding: 0.7rem;
+        }
+
+        /* Modes Section */
+        .modes-section {
+            flex: 1;
+            padding: 0 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .section-title {
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-dim);
+            padding: 0 0.75rem;
+            margin-bottom: 12px;
+        }
+
+        .sidebar.collapsed .section-title {
+            text-align: center;
+            font-size: 0.6rem;
+            padding: 0;
+        }
+
+        .mode-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 0.7rem 0.75rem;
+            border-radius: 12px;
+            cursor: pointer;
+            margin-bottom: 6px;
+            transition: 0.2s;
+            color: var(--text-dim);
+        }
+
+        .mode-item.active {
+            background: var(--surface);
+            color: var(--accent-glow);
+            border-left: 3px solid var(--accent-primary);
+        }
+
+        .mode-item:hover:not(.active) {
+            background: rgba(255,255,255,0.05);
+            color: white;
+        }
+
+        .mode-emoji {
+            font-size: 1.2rem;
+            width: 28px;
+        }
+
+        /* Bottom sidebar */
+        .sidebar-footer {
+            padding: 1rem;
+            border-top: 1px solid var(--border-light);
+            font-size: 0.75rem;
+            color: var(--text-dim);
+        }
+
+        /* ========= MAIN CHAT AREA (CHATGPT STYLE) ========= */
+        .main-chat {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: var(--bg-primary);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .chat-header {
+            padding: 1rem 2rem;
+            border-bottom: 1px solid var(--border-light);
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 15px;
+            background: rgba(15,15,19,0.8);
+            backdrop-filter: blur(8px);
+        }
+
+        .voice-status-badge {
+            background: #1e1f2a;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 2rem 1rem;
+        }
+
+        .messages-container {
+            max-width: 800px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        /* message bubbles like chatgpt */
+        .message {
+            display: flex;
+            gap: 1rem;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 4px;
+            background: var(--surface);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .user-avatar {
+            background: var(--accent-primary);
+        }
+
+        .content {
+            flex: 1;
+            line-height: 1.5;
+            font-size: 0.95rem;
+            white-space: pre-wrap;
+        }
+
+        .user-message .content {
+            background: var(--user-bubble);
+            padding: 0.75rem 1rem;
+            border-radius: 18px;
+            border-bottom-right-radius: 4px;
+        }
+
+        .ai-message .content {
+            padding: 0.25rem 0;
+        }
+
+        .code-block {
+            background: #0a0a0f;
+            border-radius: 12px;
+            padding: 12px;
+            margin: 10px 0;
+            overflow-x: auto;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.8rem;
+            border-left: 3px solid var(--accent-primary);
+        }
+
+        .image-preview {
+            max-width: 200px;
+            border-radius: 16px;
+            margin-top: 8px;
+            border: 1px solid var(--border-light);
+        }
+
+        /* input area (chatgpt style) */
+        .input-area {
+            padding: 1rem 2rem 2rem;
+            background: linear-gradient(to top, var(--bg-primary), transparent);
+        }
+
+        .input-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: var(--surface);
+            border-radius: 28px;
+            border: 1px solid var(--border-light);
+            display: flex;
+            align-items: center;
+            padding: 0.4rem 0.6rem;
+            gap: 8px;
+            backdrop-filter: blur(12px);
+        }
+
+        #user-input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            padding: 12px 8px;
+            font-size: 0.95rem;
+            color: white;
+            outline: none;
+            resize: none;
+        }
+
+        .input-actions {
+            display: flex;
+            gap: 6px;
+        }
+
+        .icon-btn {
+            background: transparent;
+            border: none;
+            font-size: 1.2rem;
+            cursor: pointer;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s;
+            color: var(--text-dim);
+        }
+
+        .icon-btn:hover {
+            background: rgba(255,255,255,0.1);
+            color: white;
+        }
+
+        #send-btn {
+            background: var(--accent-primary);
+            color: white;
+        }
+
+        #send-btn:hover {
+            background: var(--accent-glow);
+        }
+
+        .mic-listening {
+            background: var(--danger);
+            color: white;
+            animation: pulseMic 1.2s infinite;
+        }
+
+        @keyframes pulseMic {
+            0% { box-shadow: 0 0 0 0 rgba(239,68,68,0.5); }
+            100% { box-shadow: 0 0 0 10px rgba(239,68,68,0); }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px);}
+            to { opacity: 1; transform: translateY(0);}
+        }
+
+        .typing-indicator {
+            display: flex;
+            gap: 5px;
+            padding: 8px 0;
+        }
+        .typing-dot {
+            width: 6px;
+            height: 6px;
+            background: var(--text-dim);
+            border-radius: 50%;
+            animation: bounce 1.2s infinite;
+        }
+        @keyframes bounce {
+            0%,60%,100%{ transform: translateY(0);}
+            30%{ transform: translateY(-5px);}
+        }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #3a3a48; border-radius: 8px; }
+
+        @media (max-width: 680px) {
+            .sidebar { position: fixed; height: 100%; z-index: 50; transform: translateX(0);}
+            .sidebar.collapsed { transform: translateX(-100%); width: 0; }
+            .main-chat { margin-left: 0; }
+            .chat-header { padding: 0.8rem 1rem; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+        <div class="logo-area">
+            <div class="logo-circle"></div>
+            <span class="logo-text">Omkar Nexus</span>
+        </div>
+        <button class="collapse-btn" id="collapseSidebarBtn">◀</button>
+    </div>
+    <div class="new-chat-btn" id="newChatSidebarBtn">
+        <span>➕</span> <span>New Conversation</span>
+    </div>
+    <div class="modes-section">
+        <div class="section-title">⚡ INTELLIGENCE MODES</div>
+        <div class="mode-item" data-mode="general">
+            <span class="mode-emoji">🌐</span> <span>General AI</span>
+        </div>
+        <div class="mode-item" data-mode="study">
+            <span class="mode-emoji">📚</span> <span>Study Mode</span>
+        </div>
+        <div class="mode-item" data-mode="code">
+            <span class="mode-emoji">💻</span> <span>Code Mode</span>
+        </div>
+        <div class="mode-item" data-mode="youtube">
+            <span class="mode-emoji">🎬</span> <span>YouTube Genius</span>
+        </div>
+    </div>
+    <div class="sidebar-footer">
+        <div>✨ 10cr+ interactions</div>
+        <div style="font-size: 0.65rem; margin-top: 6px;">v3.0 · Omkar AI</div>
+    </div>
+</div>
+
+<div class="main-chat">
+    <div class="chat-header">
+        <div class="voice-status-badge" id="voiceToggleBtn">
+            <span>🔊</span> <span id="voiceLabel">Voice ON</span>
+        </div>
+        <div class="voice-status-badge" id="resetChatBtn">
+            <span>🔄</span> <span>Reset</span>
+        </div>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+        <div class="messages-container" id="messagesContainer"></div>
+    </div>
+    <div class="input-area">
+        <div class="input-container">
+            <textarea id="user-input" rows="1" placeholder="Send a message... YouTube link, code, image..."></textarea>
+            <div class="input-actions">
+                <button class="icon-btn" id="micBtn" title="Voice Input">🎙️</button>
+                <label for="imageUploadInput" class="icon-btn" style="cursor: pointer;">🖼️</label>
+                <input type="file" id="imageUploadInput" accept="image/*" style="display: none;">
+                <button class="icon-btn" id="sendBtn">➤</button>
+            </div>
+        </div>
+        <div id="liveTranscript" style="font-size: 0.7rem; color: #10a37f; text-align: center; margin-top: 8px;"></div>
+    </div>
+</div>
+
+<script>
+    // ---------- STATE ----------
+    let chatHistory = JSON.parse(localStorage.getItem('omkar_chatgpt_ui')) || [];
+    let currentMode = localStorage.getItem('omkar_mode_ui') || 'general';
+    let voiceEnabled = localStorage.getItem('omkar_voice_ui') !== 'false';
+    let isListening = false;
+    let recognition = null;
+    let synthesis = window.speechSynthesis;
+    let interactionCount = parseInt(localStorage.getItem('interactionCountUI') || '100000000');
+
+    // DOM refs
+    const sidebar = document.getElementById('sidebar');
+    const collapseBtn = document.getElementById('collapseSidebarBtn');
+    const messagesContainer = document.getElementById('messagesContainer');
+    const userInput = document.getElementById('user-input');
+    const sendBtn = document.getElementById('sendBtn');
+    const micBtn = document.getElementById('micBtn');
+    const voiceToggleBtn = document.getElementById('voiceToggleBtn');
+    const voiceLabel = document.getElementById('voiceLabel');
+    const liveTranscriptDiv = document.getElementById('liveTranscript');
+    const newChatSidebarBtn = document.getElementById('newChatSidebarBtn');
+    const resetChatBtn = document.getElementById('resetChatBtn');
+    const imageUpload = document.getElementById('imageUploadInput');
+    
+    // mode elements
+    const modeItems = document.querySelectorAll('.mode-item');
+
+    // Helper: update interactions
+    function updateCounterUI() { 
+        localStorage.setItem('interactionCountUI', interactionCount);
+        const footerText = document.querySelector('.sidebar-footer div:first-child');
+        if(footerText) footerText.innerHTML = `✨ ${interactionCount >= 100000000 ? '10cr+' : interactionCount.toLocaleString()} interactions`;
+    }
+    function incrementInteractions() { interactionCount++; updateCounterUI(); }
+
+    // render chat (chatgpt style)
+    function renderChat() {
+        messagesContainer.innerHTML = '';
+        chatHistory.forEach(msg => {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${msg.role === 'user' ? 'user-message' : 'ai-message'}`;
+            const avatarDiv = document.createElement('div');
+            avatarDiv.className = `avatar ${msg.role === 'user' ? 'user-avatar' : ''}`;
+            avatarDiv.innerText = msg.role === 'user' ? '👤' : '✨';
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'content';
+            if (msg.type === 'image' && msg.role === 'user') {
+                contentDiv.innerHTML = `<div>${msg.text || '🖼️ Image'}</div><img src="${msg.imageData}" class="image-preview" alt="upload">`;
+            } else if (msg.type === 'code') {
+                contentDiv.innerHTML = `<div>${msg.text}</div><pre class="code-block"><code>${escapeHtml(msg.codeContent || '')}</code></pre>`;
+            } else {
+                contentDiv.innerText = msg.text || msg.content;
+            }
+            messageDiv.appendChild(avatarDiv);
+            messageDiv.appendChild(contentDiv);
+            messagesContainer.appendChild(messageDiv);
+        });
+        scrollChatToBottom();
+    }
+    function escapeHtml(str) { return str?.replace(/[&<>]/g, function(m){return m==='&'?'&amp;':m==='<'?'&lt;':'&gt;';}) || ''; }
+    function scrollChatToBottom() { const container = document.getElementById('chatMessages'); container.scrollTop = container.scrollHeight; }
+
+    function appendMessage(role, text, extra = {}) {
+        const msgObj = { role, text, timestamp: Date.now() };
+        if (extra.imageData) { msgObj.type = 'image'; msgObj.imageData = extra.imageData; }
+        else if (extra.codeBlock) { msgObj.type = 'code'; msgObj.codeContent = extra.codeBlock; }
+        else { msgObj.type = 'text'; }
+        chatHistory.push(msgObj);
+        localStorage.setItem('omkar_chatgpt_ui', JSON.stringify(chatHistory));
+        renderChat();
+    }
+
+    // AI Brain: youtube, study, code, general
+    async function getAIResponse(userMessage, mode, imageBase64 = null) {
+        incrementInteractions();
+        const youtubeRegex = /(youtu\.be\/|youtube\.com\/(watch\?v=|embed\/|v\/|shorts\/))([a-zA-Z0-9_-]{11})/;
+        const ytMatch = userMessage.match(youtubeRegex);
+        
+        // Youtube mode or detected link
+        if (ytMatch || mode === 'youtube') {
+            const vid = ytMatch ? ytMatch[3] : 'dQw4w9WgXcQ';
+            return { text: `🎬 **YouTube Summarizer**\nVideo ID: ${vid}\nBased on trending insights: This video explores next-gen AI, productivity hacks, and futuristic tools. Key moments: 0:45 - Introduction, 2:20 - Core concept, 5:30 - Practical demo. Omkar AI can extract transcripts with advanced tools. Need deeper analysis?`, isCode: false };
+        }
+        if (imageBase64) {
+            return { text: `🖼️ **Image Analysis**\nI see an uploaded image. Patterns detected: likely contains visual data, possibly diagram or screenshot. In ${mode} mode, I can extract details. Describe what you'd like to understand.`, isCode: false };
+        }
+        
+        if (mode === 'code') {
+            let codeSnippet = `\`\`\`python\n# Omkar AI - intelligent solution\ndef smart_solve(query):\n    print(f"Processing: {query}")\n    return "Optimized result"\n\n# Example\nresult = smart_solve("${userMessage.slice(0,30)}")\nprint(result)\n\`\`\``;
+            return { text: `💻 **Code Mode Response**\n${codeSnippet}\n\nNeed JS, React or debugging? Let me know.`, isCode: true, codeBlock: codeSnippet };
+        }
+        if (mode === 'study') {
+            return { text: `📖 **Study Mode**\nTopic: "${userMessage.substring(0,70)}"\n\n• Core Principle: Adaptive learning + spaced repetition\n• Explanation: Omkar AI simplifies complex topics using analogy & real-world examples.\n• Practice: Create flashcards based on this concept.\n• Further reading: Ask for deep dive.`, isCode: false };
+        }
+        // general mode
+        return { text: `🌐 **Omkar AI**\n${userMessage}\n\nI'm your futuristic assistant with 10cr+ experience. Activate Study Mode for structured learning, Code Mode for snippets, or drop a YouTube link for summarization. How can I elevate further?`, isCode: false };
+    }
+
+    async function sendMessageWithImage(textOverride, imageFile = null) {
+        let messageText = textOverride !== undefined ? textOverride : userInput.value.trim();
+        if (!messageText && !imageFile) return;
+        if (messageText) userInput.value = '';
+        if (isListening) stopListening();
+
+        let imageDataUrl = null;
+        if (imageFile) {
+            imageDataUrl = await readFileAsDataURL(imageFile);
+            appendMessage('user', "📷 Image attached", { imageData: imageDataUrl });
+        } else if (messageText) {
+            appendMessage('user', messageText);
+        }
+        // typing indicator
+        const typingDiv = document.createElement('div');
+        typingDiv.className = 'message ai-message';
+        typingDiv.innerHTML = `<div class="avatar">✨</div><div class="content"><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div></div>`;
+        messagesContainer.appendChild(typingDiv);
+        scrollChatToBottom();
+
+        try {
+            const aiResult = await getAIResponse(messageText || "image analysis", currentMode, imageDataUrl);
+            messagesContainer.removeChild(typingDiv);
+            if (aiResult.isCode && aiResult.codeBlock) {
+                appendMessage('assistant', aiResult.text, { codeBlock: aiResult.codeBlock });
+            } else {
+                appendMessage('assistant', aiResult.text);
+            }
+            if (voiceEnabled) speak(aiResult.text);
+        } catch (err) {
+            messagesContainer.removeChild(typingDiv);
+            appendMessage('assistant', `⚠️ Error: ${err.message}`);
+        }
+    }
+
+    function readFileAsDataURL(file) {
+        return new Promise((resolve) => {
+            const reader = new FileReader();
+            reader.onload = (e) => resolve(e.target.result);
+            reader.readAsDataURL(file);
+        });
+    }
+
+    // speech synthesis
+    function speak(text) {
+        if (!voiceEnabled) return;
+        synthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.rate = 0.95;
+        synthesis.speak(utterance);
+    }
+
+    // voice recognition
+    function setupSpeechRecognition() {
+        const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SpeechRecognitionAPI) { micBtn.style.display = 'none'; return; }
+        recognition = new SpeechRecognitionAPI();
+        recognition.continuous = false;
+        recognition.interimResults = true;
+        recognition.onresult = (event) => {
+            let finalTranscript = '';
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+                finalTranscript += event.results[i][0].transcript;
+                if (event.results[i].isFinal) {
+                    userInput.value = finalTranscript;
+                    liveTranscriptDiv.innerText = `🎤 ${finalTranscript}`;
+                    stopListening();
+                    sendMessageWithImage(finalTranscript);
+                } else {
+                    liveTranscriptDiv.innerText = `🎙️ ${finalTranscript}`;
+                    userInput.value = finalTranscript;
+                }
+            }
+        };
+        recognition.onerror = () => stopListening();
+        recognition.onend = () => { if (isListening) stopListening(); };
+    }
+    function startListening() {
+        if (!recognition) return;
+        isListening = true;
+        micBtn.classList.add('mic-listening');
+        liveTranscriptDiv.innerText = "Listening...";
+        recognition.start();
+    }
+    function stopListening() {
+        if (recognition && isListening) {
+            recognition.stop();
+            isListening = false;
+            micBtn.classList.remove('mic-listening');
+            setTimeout(() => { if (!isListening) liveTranscriptDiv.innerText = ""; }, 500);
+        } else { isListening = false; micBtn.classList.remove('mic-listening'); }
+    }
+    function toggleListening() { isListening ? stopListening() : startListening(); }
+
+    // mode logic
+    function setActiveMode(mode) {
+        currentMode = mode;
+        localStorage.setItem('omkar_mode_ui', mode);
+        modeItems.forEach(item => {
+            const itemMode = item.getAttribute('data-mode');
+            if (itemMode === mode) item.classList.add('active');
+            else item.classList.remove('active');
+        });
+        const modeDisplay = { general:'General', study:'Study', code:'Code', youtube:'YouTube' };
+        const statusDiv = document.querySelector('.voice-status-badge:first-child');
+    }
+    function newChat() {
+        chatHistory = [];
+        localStorage.setItem('omkar_chatgpt_ui', JSON.stringify(chatHistory));
+        renderChat();
+        synthesis.cancel();
+        appendMessage('assistant', '✨ New conversation started. I am Omkar AI — 10cr+ intelligence. Choose a mode from sidebar or drop a YouTube link!');
+    }
+    function resetFull() {
+        localStorage.clear();
+        location.reload();
+    }
+    function toggleVoiceGlobal() {
+        voiceEnabled = !voiceEnabled;
+        localStorage.setItem('omkar_voice_ui', voiceEnabled);
+        voiceLabel.innerText = voiceEnabled ? 'Voice ON' : 'Voice OFF';
+        if (!voiceEnabled) synthesis.cancel();
+    }
+
+    // sidebar collapse & responsive
+    collapseBtn.addEventListener('click', () => {
+        sidebar.classList.toggle('collapsed');
+        collapseBtn.innerText = sidebar.classList.contains('collapsed') ? '▶' : '◀';
+    });
+    newChatSidebarBtn.addEventListener('click', newChat);
+    resetChatBtn.addEventListener('click', resetFull);
+    sendBtn.addEventListener('click', () => sendMessageWithImage());
+    userInput.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessageWithImage(); } });
+    micBtn.addEventListener('click', toggleListening);
+    voiceToggleBtn.addEventListener('click', toggleVoiceGlobal);
+    imageUpload.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+            sendMessageWithImage(null, e.target.files[0]);
+            imageUpload.value = '';
+        }
+    });
+    modeItems.forEach(item => {
+        item.addEventListener('click', () => {
+            const mode = item.getAttribute('data-mode');
+            setActiveMode(mode);
+            appendMessage('assistant', `🔄 Switched to **${mode.toUpperCase()} Mode**. I'll adapt my responses accordingly.`);
+        });
+    });
+
+    // initial load
+    setupSpeechRecognition();
+    setActiveMode(currentMode);
+    toggleVoiceGlobal();
+    if (chatHistory.length === 0) {
+        appendMessage('assistant', '👋 Welcome to Omkar AI Studio — ChatGPT-like interface with collapsible sidebar. Use modes (Study/Code/YouTube), upload images, or voice. 10cr+ interactions refined. How can I help today?');
+    } else {
+        renderChat();
+    }
+    updateCounterUI();
+    window.addEventListener('resize', () => { if(window.innerWidth > 680 && sidebar.classList.contains('collapsed')) sidebar.classList.remove('collapsed'); });
+</script>
+</body>
+</html>
